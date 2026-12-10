@@ -2107,6 +2107,14 @@ function Library:CreateWindow(cfg)
             end
             Window.Hidden = false
             Root.Visible = true
+            -- Cada apertura usa el tamaño configurado (cfg.Size o 580x460),
+            -- sin arrastrar un tamaño de maximizar o de la esquina anterior.
+            if Window.Maximized then
+                Window.Maximized = false
+                BuildIcon(MaxHolder, "max")
+                Grip.Visible = true
+            end
+            Root.Size = DefaultSize
             Fit()
             SetAnims(true)
             Fire("Open")
