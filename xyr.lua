@@ -920,7 +920,7 @@ function Library:CreateWindow(cfg)
     local PegasusBackground = "https://raw.githubusercontent.com/nexvyrr/funds-/main/interfaz.jpg"
     local BackgroundSrc = cfg.Background
     if BackgroundSrc == nil then
-        BackgroundSrc = PegasusStyle and PegasusBackground or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
+        BackgroundSrc = PegasusStyle and "" or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
     end
     local BackgroundTr = cfg.BackgroundImageTransparency or (PegasusStyle and 0 or 0.8)
     local DefaultSize = cfg.Size or UDim2.fromOffset(580, 460)
@@ -1123,6 +1123,43 @@ function Library:CreateWindow(cfg)
         )
         tw:Play()
         table.insert(AnimTweens, tw)
+    end
+    if PegasusStyle then
+        MainStroke.Enabled = false
+        local function travelingBorder(thickness, base, peak)
+            local stroke = New("UIStroke", {
+                Color = RedAccent,
+                Thickness = thickness,
+                Transparency = 0,
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                Parent = Main,
+            })
+            local grad = New("UIGradient", {
+                Rotation = 0,
+                Color = ColorSequence.new(RedAccent),
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, base),
+                    NumberSequenceKeypoint.new(0.1, peak),
+                    NumberSequenceKeypoint.new(0.22, base),
+                    NumberSequenceKeypoint.new(0.5, base),
+                    NumberSequenceKeypoint.new(0.6, peak),
+                    NumberSequenceKeypoint.new(0.72, base),
+                    NumberSequenceKeypoint.new(1, base),
+                }),
+                Parent = stroke,
+            })
+            local tw = TweenService:Create(
+                grad,
+                TweenInfo.new(5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, 0),
+                { Rotation = 360 }
+            )
+            tw:Play()
+            table.insert(AnimTweens, tw)
+            return stroke
+        end
+        -- Soft glow underneath, sharp line on top; both travel together.
+        travelingBorder(7, 1, 0.55)
+        travelingBorder(1.8, 0.9, 0)
     end
     if cfg.Ambient ~= false then
         local Ambient = New("Frame", {
@@ -1567,46 +1604,6 @@ function Library:CreateWindow(cfg)
                 Parent = logoBox,
             })
         end
-        -- Red glow on the left and bottom edges, as in the reference.
-        local redEdge = New("Frame", {
-            Name = "RedEdge",
-            Size = UDim2.new(0, 2, 1, 0),
-            BackgroundColor3 = RedAccent,
-            BorderSizePixel = 0,
-            ZIndex = 6,
-            Parent = Main,
-        })
-        New("UIGradient", {
-            Rotation = 90,
-            Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.95),
-                NumberSequenceKeypoint.new(0.35, 0.35),
-                NumberSequenceKeypoint.new(1, 0.05),
-            }),
-            Parent = redEdge,
-        })
-        New("Frame", {
-            Name = "RedGlow",
-            AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(1, 0, 0, 10),
-            BackgroundColor3 = RedAccent,
-            BackgroundTransparency = 0.9,
-            BorderSizePixel = 0,
-            ZIndex = 5,
-            Parent = Main,
-        })
-        New("Frame", {
-            Name = "RedBottom",
-            AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(1, 0, 0, 2),
-            BackgroundColor3 = RedAccent,
-            BackgroundTransparency = 0.15,
-            BorderSizePixel = 0,
-            ZIndex = 6,
-            Parent = Main,
-        })
     end
     New("Frame", {
         Size = UDim2.fromScale(1, 1),
@@ -1748,103 +1745,181 @@ function Library:CreateWindow(cfg)
         BindDrag(Top, can, onStart, onMove, onEnd)
         BindDrag(Bar, can, onStart, onMove, onEnd)
     end
-    local Float = New("ImageButton", {
+    local FLOAT_W = cfg.FloatWidth or 160
+    local FLOAT_H = cfg.FloatHeight or 40
+    local FloatBg = cfg.FloatImage or PegasusBackground
+    local GREY = Color3.fromRGB(200, 200, 206)
+    local Float = New("CanvasGroup", {
         Name = "Float",
+        Active = true,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0, 96),
         Size = UDim2.fromOffset(0, 0),
         BackgroundColor3 = Theme.Bg,
-        Image = DefaultFloat,
-        ScaleType = Enum.ScaleType.Crop,
-        AutoButtonColor = false,
-        ImageTransparency = 1,
-        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        GroupTransparency = 1,
         Visible = false,
         ZIndex = 5,
         Parent = Gui,
     })
-    Corner(Float, 100)
-    Stroke(Float, 0.78, 1.5)
+    Corner(Float, FLOAT_H)
+    -- Red glow around the pill
     New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
-        ImageColor3 = Color3.new(0, 0, 0),
-        ImageTransparency = 0.7,
+        ImageColor3 = RedAccent,
+        ImageTransparency = 0.5,
         ScaleType = Enum.ScaleType.Slice,
         SliceCenter = Rect.new(49, 49, 450, 450),
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, 24, 1, 24),
-        ZIndex = 4,
+        Size = UDim2.new(1, 26, 1, 26),
+        ZIndex = 0,
         Parent = Float,
     })
-    local FLOAT = cfg.FloatSize or 54
-    local floatSource, floatToken = nil, 0
+    -- Background image (moon scene) clipped to the pill
+    local floatBgImg = New("ImageLabel", {
+        BackgroundColor3 = Theme.Bg,
+        BorderSizePixel = 0,
+        Size = UDim2.fromScale(1, 1),
+        ScaleType = Enum.ScaleType.Crop,
+        ImageTransparency = 0.15,
+        ZIndex = 1,
+        Parent = Float,
+    })
+    Corner(floatBgImg, FLOAT_H)
+    -- Darkening gradient: darker on the left where the text sits
+    local floatShade = New("Frame", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Theme.Bg,
+        BorderSizePixel = 0,
+        ZIndex = 2,
+        Parent = Float,
+    })
+    Corner(floatShade, FLOAT_H)
+    New("UIGradient", {
+        Rotation = 0,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.25),
+            NumberSequenceKeypoint.new(1, 0.6),
+        }),
+        Parent = floatShade,
+    })
+    -- Border: red on the left, grey on the right
+    local floatStroke = New("UIStroke", {
+        Color = Color3.new(1, 1, 1),
+        Thickness = 1.4,
+        Transparency = 0.1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = Float,
+    })
+    New("UIGradient", {
+        Rotation = 0,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, RedAccent),
+            ColorSequenceKeypoint.new(0.3, RedAccent),
+            ColorSequenceKeypoint.new(0.6, GREY),
+            ColorSequenceKeypoint.new(1, GREY),
+        }),
+        Parent = floatStroke,
+    })
+    -- Window icon (lucide "app-window"), with a drawn fallback
+    local winIcon = New("ImageLabel", {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 16, 0.5, 0),
+        Size = UDim2.fromOffset(18, 18),
+        ImageColor3 = Color3.new(1, 1, 1),
+        ZIndex = 3,
+        Parent = Float,
+    })
+    if not ApplyIcon(winIcon, cfg.FloatIconName or "app-window") then
+        winIcon:Destroy()
+        local win = New("Frame", {
+            BackgroundTransparency = 1,
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, 16, 0.5, 0),
+            Size = UDim2.fromOffset(18, 14),
+            ZIndex = 3,
+            Parent = Float,
+        })
+        Corner(win, 3)
+        New("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.6, Parent = win })
+        New("Frame", {
+            Size = UDim2.new(1, 0, 0, 3),
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            ZIndex = 3,
+            Parent = win,
+        })
+    end
+    New("TextLabel", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(44, 0),
+        Size = UDim2.new(1, -80, 1, 0),
+        Text = cfg.FloatText or "Open HUB",
+        Font = Fonts.Medium,
+        TextSize = 15,
+        TextColor3 = Color3.new(1, 1, 1),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3,
+        Parent = Float,
+    })
+    -- Chevron on the right (lucide "chevron-right"), with text fallback
+    local chev = New("ImageLabel", {
+        BackgroundTransparency = 1,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -14, 0.5, 0),
+        Size = UDim2.fromOffset(14, 14),
+        ImageColor3 = Color3.new(1, 1, 1),
+        ZIndex = 3,
+        Parent = Float,
+    })
+    if not ApplyIcon(chev, "chevron-right") then
+        chev:Destroy()
+        New("TextLabel", {
+            BackgroundTransparency = 1,
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -12, 0.5, 0),
+            Size = UDim2.fromOffset(14, 14),
+            Text = ">",
+            Font = Fonts.Bold,
+            TextSize = 16,
+            TextColor3 = Color3.new(1, 1, 1),
+            ZIndex = 3,
+            Parent = Float,
+        })
+    end
+    local function setFloatBg(src)
+        local asset, pending = ResolveImage(src, function(res)
+            floatBgImg.Image = res
+        end)
+        if asset then
+            floatBgImg.Image = asset
+        elseif not pending then
+            floatBgImg.Image = ""
+        end
+    end
+    setFloatBg(FloatBg)
     function Window:SetFloatImage(src)
         if Window.Destroyed then
             return
         end
-        local id = tostring(src or ""):match("^%s*(%d+)%s*$")
-        local key = id or (type(src) == "string" and src ~= "" and src) or false
-        if floatSource == key then
-            return
-        end
-        floatSource = key
-        floatToken = floatToken + 1
-        local token = floatToken
-        local function apply(url)
-            if Window.Destroyed or token ~= floatToken or not Float.Parent then
-                return
-            end
-            if Float.Image ~= url then
-                Float.Image = url
-            end
-        end
-        if not key then
-            apply(DefaultFloat)
-            return
-        end
-        local function validate(url)
-            if type(url) ~= "string" or url == "" then
-                apply(DefaultFloat)
-                return
-            end
-            CheckImage(url, function(ok)
-                apply(ok and url or DefaultFloat)
-            end)
-        end
-        if id then
-            if AssetCache[id] then
-                apply(AssetCache[id])
-            else
-                LoadImageId(id, validate)
-            end
-        else
-            local asset, pending = ResolveImage(src, validate)
-            if asset then
-                validate(asset)
-            elseif not pending then
-                apply(DefaultFloat)
-            end
-        end
+        setFloatBg(src or FloatBg)
     end
-    Window:SetFloatImage(cfg.FloatImage or cfg.FloatIcon or cfg.FloatId)
     local function ShowFloat()
         Float.Visible = true
-        Float.Size = UDim2.fromOffset(0, 0)
-        Float.ImageTransparency = 1
-        Float.BackgroundTransparency = 1
+        Float.Size = UDim2.fromOffset(FLOAT_W * 0.6, FLOAT_H * 0.6)
+        Float.GroupTransparency = 1
         Tween(Float, 0.3, {
-            Size = UDim2.fromOffset(FLOAT, FLOAT),
-            ImageTransparency = 0,
-            BackgroundTransparency = 0,
+            Size = UDim2.fromOffset(FLOAT_W, FLOAT_H),
+            GroupTransparency = 0,
             }, Enum.EasingStyle.Back)
     end
     local function HideFloat()
         Tween(Float, 0.16, {
-            Size = UDim2.fromOffset(0, 0),
-            ImageTransparency = 1,
-            BackgroundTransparency = 1,
+            Size = UDim2.fromOffset(FLOAT_W * 0.6, FLOAT_H * 0.6),
+            GroupTransparency = 1,
             }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     end
     do
