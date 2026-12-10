@@ -920,7 +920,7 @@ function Library:CreateWindow(cfg)
     local PegasusBackground = "https://raw.githubusercontent.com/nexvyrr/funds-/main/interfaz.jpg"
     local BackgroundSrc = cfg.Background
     if BackgroundSrc == nil then
-        BackgroundSrc = PegasusStyle and "" or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
+        BackgroundSrc = PegasusStyle and PegasusBackground or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
     end
     local BackgroundTr = cfg.BackgroundImageTransparency or (PegasusStyle and 0 or 0.8)
     local DefaultSize = cfg.Size or UDim2.fromOffset(580, 460)
@@ -1124,6 +1124,7 @@ function Library:CreateWindow(cfg)
         tw:Play()
         table.insert(AnimTweens, tw)
     end
+    local borderStrokes = {}
     if PegasusStyle then
         MainStroke.Enabled = false
         local function travelingBorder(thickness, base, peak)
@@ -1155,6 +1156,7 @@ function Library:CreateWindow(cfg)
             )
             tw:Play()
             table.insert(AnimTweens, tw)
+            table.insert(borderStrokes, stroke)
             return stroke
         end
         -- Soft glow underneath, sharp line on top; both travel together.
@@ -1201,11 +1203,13 @@ function Library:CreateWindow(cfg)
         Parent = Main,
     })
     local backgroundSource, backgroundToken = nil, 0
+    local BgLocked = false
     function Window:SetBackgroundTransparency(tr)
+        if BgLocked then return end
         BgImage.ImageTransparency = tr
     end
     function Window:SetBackground(src, tr)
-        if Window.Destroyed then return end
+        if Window.Destroyed or BgLocked then return end
         if tr ~= nil then self:SetBackgroundTransparency(tr) end
         local id = tostring(src or ""):match("^%s*(%d+)%s*$")
         local key = id or src
@@ -1237,6 +1241,7 @@ function Library:CreateWindow(cfg)
         end
     end
     Window:SetBackground(BackgroundSrc)
+    BgLocked = PegasusStyle and cfg.AllowBackgroundChange ~= true
     local Bar = New("TextButton", {
         Name = "DragBar",
         Text = "",
@@ -1963,6 +1968,7 @@ function Library:CreateWindow(cfg)
     end
     local function StopFade()
         Stop(Root)
+        Stop(UIS)
         Stop(Main)
         Stop(MainStroke)
         Stop(Shadow)
@@ -1974,11 +1980,14 @@ function Library:CreateWindow(cfg)
         local base = restPos or Root.Position
         fadeBase = base
         StopFade()
-        Root.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + 26)
-        Tween(Root, t, { Position = base }, Enum.EasingStyle.Quint)
-        Tween(Main, t * 0.7, { GroupTransparency = 0 }, Enum.EasingStyle.Sine)
-        Tween(MainStroke, t * 0.7, { Transparency = 0 }, Enum.EasingStyle.Sine)
-        Tween(Shadow, t, { ImageTransparency = SHADOW }, Enum.EasingStyle.Sine)
+        local scaleBase = UIS.Scale
+        Root.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + 22)
+        UIS.Scale = scaleBase * 0.94
+        Tween(Root, t, { Position = base }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        Tween(UIS, t, { Scale = scaleBase }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        Tween(Main, t * 0.8, { GroupTransparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+        Tween(MainStroke, t * 0.8, { Transparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+        Tween(Shadow, t, { ImageTransparency = SHADOW }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
         Tween(Pill, t, { BackgroundTransparency = PILL })
         fadeBusy = true
         task.delay(t + 0.03, function()
@@ -1990,6 +1999,7 @@ function Library:CreateWindow(cfg)
             MainStroke.Transparency = 0
             Shadow.ImageTransparency = SHADOW
             Root.Position = base
+            UIS.Scale = scaleBase
         end)
     end
     local function FadeOut(t)
@@ -2016,6 +2026,9 @@ function Library:CreateWindow(cfg)
         for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
         -- 1) La ventana termina de cerrarse por completo
         FadeOut(0.2)
+        for _, st in ipairs(borderStrokes) do
+            Tween(st, 0.2, { Transparency = 1 }, Enum.EasingStyle.Sine)
+        end
         -- 2) Solo cuando ya no se ve, aparece el botón flotante
         task.delay(0.24, function()
             if Window.Destroyed or not Window.Hidden then
@@ -2026,6 +2039,11 @@ function Library:CreateWindow(cfg)
             MainStroke.Transparency = 1
             Shadow.ImageTransparency = 1
             Pill.BackgroundTransparency = 1
+            for _, st in ipairs(borderStrokes) do
+                Stop(st)
+                st.Transparency = 1
+                st.Enabled = false
+            end
             if restPos then
                 Root.Position = restPos
             end
@@ -2055,7 +2073,11 @@ function Library:CreateWindow(cfg)
             SetAnims(true)
             Fire("Open")
             for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
-            FadeIn(0.3)
+            for _, st in ipairs(borderStrokes) do
+                st.Enabled = true
+                Tween(st, 0.3, { Transparency = 0 }, Enum.EasingStyle.Sine)
+            end
+            FadeIn(0.45)
             for _, t in ipairs(Window.Tabs) do
                 if t.Selected then
                     t:_Replay(0.12)
@@ -2064,7 +2086,7 @@ function Library:CreateWindow(cfg)
             Window:_ReplayTabs()
         end)
         -- 3) Se libera la interacción al terminar la animación
-        task.delay(0.56, function()
+        task.delay(0.75, function()
             busy = false
         end)
     end
@@ -2570,7 +2592,10 @@ function Library:CreateWindow(cfg)
             if t._icon then
                 fades[2] = { t._icon, "ImageTransparency" }
             end
-            tabRc[#tabRc + 1] = SlideIn(t._inner, fades, (i - 1) * 0.045, -22, 0.42)
+            for _, f in ipairs(t._fx or {}) do
+                fades[#fades + 1] = f
+            end
+            tabRc[#tabRc + 1] = SlideIn(t._inner, fades, (i - 1) * 0.05, -22, 0.5)
         end
     end
     local tabOrder = 0
@@ -5906,6 +5931,14 @@ function Library:CreateWindow(cfg)
         Tab.Page = Page
         Tab.Scroller = Page
         Tab._inner, Tab._label, Tab._icon = tabInner, label, iconImg
+        if PegasusStyle then
+            Tab._fx = {
+                { TabBg, "BackgroundTransparency" },
+                { accentBar, "BackgroundTransparency" },
+                { tabTop, "BackgroundTransparency" },
+                { tabStroke, "Transparency" },
+            }
+        end
         function Tab:IsVisible() return self.Selected and not Window.Hidden and not Window._booting and not Window.Destroyed end
         function Tab:_Visibility()
             for _, callback in ipairs(self._visibleCallbacks) do pcall(callback, self:IsVisible()) end
@@ -6274,7 +6307,7 @@ function Library:CreateWindow(cfg)
         Window._booting = false
         Booting = false
         Root.Visible = not Window.Hidden
-        if not Window.Hidden then FadeIn(MotionEnabled and 0.22 or 0) end
+        if not Window.Hidden then FadeIn(MotionEnabled and 0.45 or 0) end
         for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
         if not Window.Hidden then
             for _, t in ipairs(Window.Tabs) do
