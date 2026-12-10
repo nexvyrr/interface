@@ -2018,12 +2018,8 @@ function Library:CreateWindow(cfg)
         local base = restPos or Root.Position
         fadeBase = base
         StopFade()
-        Fit()
-        local scaleBase = UIS.Scale
         Root.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + 22)
-        UIS.Scale = scaleBase * 0.94
         Tween(Root, t, { Position = base }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-        Tween(UIS, t, { Scale = scaleBase }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
         Tween(Main, t * 0.8, { GroupTransparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
         Tween(MainStroke, t * 0.8, { Transparency = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
         Tween(Shadow, t, { ImageTransparency = SHADOW }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
@@ -2038,7 +2034,6 @@ function Library:CreateWindow(cfg)
             MainStroke.Transparency = 0
             Shadow.ImageTransparency = SHADOW
             Root.Position = base
-            UIS.Scale = scaleBase
         end)
     end
     local function FadeOut(t)
