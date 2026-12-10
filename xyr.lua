@@ -5,7 +5,7 @@ local TextService = game:GetService("TextService")
 local ContextActionService = game:GetService("ContextActionService")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
-local Library = { Debug = false, UIRevision = 2 }
+local NexvyrLibrary = { Debug = false, UIRevision = 2 }
 local Theme = {
     Bg = Color3.fromHex("#000000"),
     Panel = Color3.fromHex("#0a0a0b"),
@@ -23,7 +23,7 @@ local Theme = {
     Border = Color3.fromHex("#9298a5"),
     Muted = Color3.fromHex("#5b6070"),
 }
-Library.Themes = {
+NexvyrLibrary.Themes = {
     Nexvyr = {},
     Dark = {
         Bg = Color3.fromHex("#000000"), Panel = Color3.fromHex("#0a0a0b"), Element = Color3.fromHex("#0a0a0b"),
@@ -37,25 +37,25 @@ Library.Themes = {
         Sub = Color3.fromRGB(128, 136, 164), Accent = Color3.fromRGB(132, 160, 232), Gold = Color3.fromRGB(176, 150, 220),
     },
 }
-local DefaultTheme = {}
+local NexvyrDefaultTheme = {}
 for k, v in pairs(Theme) do
-    DefaultTheme[k] = v
+    NexvyrDefaultTheme[k] = v
 end
-function Library:AddTheme(name, t)
+function NexvyrLibrary:AddTheme(name, t)
     if type(name) == "table" then
         if type(name.Name) == "string" then
-            Library.Themes[name.Name] = {}
+            NexvyrLibrary.Themes[name.Name] = {}
         end
         return
     end
-    Library.Themes[name] = t
+    NexvyrLibrary.Themes[name] = t
 end
-function Library:SetTheme(name)
-    Library.ThemeName = name
+function NexvyrLibrary:SetTheme(name)
+    NexvyrLibrary.ThemeName = name
 end
-function Library:Notify(n)
-    if Library.LastWindow and not Library.LastWindow.Destroyed then
-        return Library.LastWindow:Notify(n)
+function NexvyrLibrary:Notify(n)
+    if NexvyrLibrary.LastWindow and not NexvyrLibrary.LastWindow.Destroyed then
+        return NexvyrLibrary.LastWindow:Notify(n)
     end
 end
 local Fonts = {
@@ -68,8 +68,8 @@ local Fonts = {
     Bold = Enum.Font.GothamBold,
     Mono = Enum.Font.Code,
 }
-Library.Theme = Theme
-Library.Fonts = Fonts
+NexvyrLibrary.Theme = Theme
+NexvyrLibrary.Fonts = Fonts
 local AnimTweens = {}
 local AnimOn = false
 local MotionEnabled, Booting, InstantDepth = true, false, 0
@@ -398,7 +398,7 @@ local function Safe(cb, ...)
     local args = table.pack(...)
     task.spawn(function()
         local ok, err = pcall(cb, table.unpack(args, 1, args.n))
-        if not ok and Library.Debug then
+        if not ok and NexvyrLibrary.Debug then
             warn("[NEXVYRHUB] " .. tostring(err))
         end
     end)
@@ -649,8 +649,8 @@ local function SetImage(img, src)
     end
     return pending == true
 end
-Library.ResolveImage = ResolveImage
-function Library:SetImage(img, src)
+NexvyrLibrary.ResolveImage = ResolveImage
+function NexvyrLibrary:SetImage(img, src)
     return SetImage(img, src)
 end
 
@@ -723,7 +723,7 @@ local function LoadImageId(src, onReady)
     })
     PumpAssets()
 end
-Library.LoadImageId = LoadImageId
+NexvyrLibrary.LoadImageId = LoadImageId
 local ValidImages = {}
 local function CheckImage(url, onDone)
     local known = ValidImages[url]
@@ -877,7 +877,7 @@ local function BuildIcon(holder, kind, px)
         b.Position = UDim2.new(0.5, 1.5, 0.5, 0)
     end
 end
-function Library:CreateWindow(cfg)
+function NexvyrLibrary:CreateWindow(cfg)
     cfg = cfg or {}
     table.clear(AnimTweens)
     MotionEnabled = cfg.Transitions ~= false and (cfg.Animations ~= false or cfg.Transitions == true)
@@ -886,9 +886,9 @@ function Library:CreateWindow(cfg)
     do
         local t = cfg.Theme
         if type(t) == "string" then
-            t = Library.Themes[t]
+            t = NexvyrLibrary.Themes[t]
         end
-        for k, v in pairs(DefaultTheme) do
+        for k, v in pairs(NexvyrDefaultTheme) do
             Theme[k] = v
         end
         for k, v in pairs(t or {}) do
@@ -915,15 +915,15 @@ function Library:CreateWindow(cfg)
         AuthorText = ""
     end
     local DefaultFloat = "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
-    local PegasusStyle = cfg.Style == "Pegasus"
+    local NexvyrStyle = cfg.Style == "Nexvyr" or cfg.Style == "Pegasus"
     local PhotoTabs = cfg.TabStyle == "Photo"
     local RedAccent = Color3.fromRGB(200, 22, 38)
-    local PegasusBackground = "https://raw.githubusercontent.com/nexvyrr/funds-/main/interfaz.jpg"
+    local NexvyrBackground = "https://raw.githubusercontent.com/nexvyrr/funds-/main/interfaz.jpg"
     local BackgroundSrc = cfg.Background
     if BackgroundSrc == nil then
-        BackgroundSrc = PegasusStyle and PegasusBackground or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
+        BackgroundSrc = NexvyrStyle and NexvyrBackground or "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
     end
-    local BackgroundTr = cfg.BackgroundImageTransparency or (PegasusStyle and 0 or 0.8)
+    local BackgroundTr = cfg.BackgroundImageTransparency or (NexvyrStyle and 0 or 0.8)
     local DefaultSize = cfg.Size or UDim2.fromOffset(580, 460)
     local MinSize = cfg.MinSize or Vector2.new(560, 350)
     local MaxSize = cfg.MaxSize or Vector2.new(850, 560)
@@ -976,7 +976,7 @@ function Library:CreateWindow(cfg)
         Gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
     end
     Window.Gui = Gui
-    Library.LastWindow = Window
+    NexvyrLibrary.LastWindow = Window
     local function Conn(signal, fn)
         local c = signal:Connect(fn)
         table.insert(Window.Conns, c)
@@ -1039,7 +1039,7 @@ function Library:CreateWindow(cfg)
         end)
     end
     local Root = New("Frame", {
-        Name = "Root",
+        Name = "NexvyrRoot",
         Visible = not Window._deferOpen,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
@@ -1068,7 +1068,7 @@ function Library:CreateWindow(cfg)
     end
     local SHADOW, PILL = 0.58, 0.88
     local Shadow = New("ImageLabel", {
-        Name = "Shadow",
+        Name = "NexvyrShadow",
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
         ImageColor3 = Color3.new(0, 0, 0),
@@ -1082,7 +1082,7 @@ function Library:CreateWindow(cfg)
         Parent = Root,
     })
     local Main = New("CanvasGroup", {
-        Name = "Main",
+        Name = "NexvyrMain",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = UDim2.fromScale(1, 1),
@@ -1126,7 +1126,7 @@ function Library:CreateWindow(cfg)
         table.insert(AnimTweens, tw)
     end
     local borderStrokes = {}
-    if PegasusStyle then
+    if NexvyrStyle then
         MainStroke.Enabled = false
         local function travelingBorder(thickness, base, peak)
             local stroke = New("UIStroke", {
@@ -1160,13 +1160,12 @@ function Library:CreateWindow(cfg)
             table.insert(borderStrokes, stroke)
             return stroke
         end
-        -- Soft glow underneath, sharp line on top; both travel together.
         travelingBorder(7, 1, 0.55)
         travelingBorder(1.8, 0.9, 0)
     end
     if cfg.Ambient ~= false then
         local Ambient = New("Frame", {
-            Name = "Ambient",
+            Name = "NexvyrAmbient",
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
             ClipsDescendants = true,
@@ -1193,7 +1192,7 @@ function Library:CreateWindow(cfg)
         Glow(0.98, -0.1, Theme.Off, 420, 0.34)
     end
     local BgImage = New("ImageLabel", {
-        Name = "Background",
+        Name = "NexvyrBackground",
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
         Image = "",
@@ -1242,9 +1241,9 @@ function Library:CreateWindow(cfg)
         end
     end
     Window:SetBackground(BackgroundSrc)
-    BgLocked = PegasusStyle and cfg.AllowBackgroundChange ~= true
+    BgLocked = NexvyrStyle and cfg.AllowBackgroundChange ~= true
     local Bar = New("TextButton", {
-        Name = "DragBar",
+        Name = "NexvyrDragBar",
         Text = "",
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(0.5, 0),
@@ -1275,7 +1274,7 @@ function Library:CreateWindow(cfg)
         end
     end)
     local Top = New("Frame", {
-        Name = "Top",
+        Name = "NexvyrTop",
         Size = UDim2.new(1, 0, 0, TopH),
         BackgroundTransparency = 1,
         Active = true,
@@ -1575,7 +1574,7 @@ function Library:CreateWindow(cfg)
     })
     if PhotoTabs then
         local sideShade = New("Frame", {
-            Name = "SideShade",
+            Name = "NexvyrSideShade",
             Size = UDim2.new(0, SIDEBAR, 1, 0),
             BackgroundColor3 = Theme.Bg,
             BackgroundTransparency = 0,
@@ -1594,7 +1593,7 @@ function Library:CreateWindow(cfg)
         })
         if cfg.LogoText then
             local logoBox = New("Frame", {
-                Name = "Logo",
+                Name = "NexvyrLogo",
                 Position = UDim2.fromOffset(16, 14),
                 Size = UDim2.fromOffset(50, 50),
                 BackgroundColor3 = Color3.fromRGB(14, 14, 16),
@@ -1658,7 +1657,7 @@ function Library:CreateWindow(cfg)
             }),
         }) })
     local Grip = New("TextButton", {
-        Name = "Resize",
+        Name = "NexvyrResize",
         Text = "",
         AutoButtonColor = false,
         AnchorPoint = Vector2.new(1, 1),
@@ -1758,10 +1757,10 @@ function Library:CreateWindow(cfg)
     end
     local FLOAT_W = cfg.FloatWidth or 160
     local FLOAT_H = cfg.FloatHeight or 40
-    local FloatBg = cfg.FloatImage or PegasusBackground
+    local FloatBg = cfg.FloatImage or NexvyrBackground
     local GREY = Color3.fromRGB(200, 200, 206)
     local Float = New("CanvasGroup", {
-        Name = "Float",
+        Name = "NexvyrFloat",
         Active = true,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0, 96),
@@ -1774,7 +1773,6 @@ function Library:CreateWindow(cfg)
         Parent = Gui,
     })
     Corner(Float, FLOAT_H)
-    -- Red glow around the pill
     local floatGlow = New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
@@ -1788,7 +1786,6 @@ function Library:CreateWindow(cfg)
         ZIndex = 0,
         Parent = Float,
     })
-    -- Background image (moon scene) clipped to the pill
     local floatBgImg = New("ImageLabel", {
         BackgroundColor3 = Theme.Bg,
         BorderSizePixel = 0,
@@ -1799,7 +1796,6 @@ function Library:CreateWindow(cfg)
         Parent = Float,
     })
     Corner(floatBgImg, FLOAT_H)
-    -- Darkening gradient: darker on the left where the text sits
     local floatShade = New("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Theme.Bg,
@@ -1816,7 +1812,6 @@ function Library:CreateWindow(cfg)
         }),
         Parent = floatShade,
     })
-    -- Border: red on the left, grey on the right
     local floatStroke = New("UIStroke", {
         Color = Color3.new(1, 1, 1),
         Thickness = 1.4,
@@ -1834,7 +1829,6 @@ function Library:CreateWindow(cfg)
         }),
         Parent = floatStroke,
     })
-    -- Window icon (lucide "app-window"), with a drawn fallback
     local winIcon = New("ImageLabel", {
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
@@ -1876,7 +1870,6 @@ function Library:CreateWindow(cfg)
         ZIndex = 3,
         Parent = Float,
     })
-    -- Chevron on the right (lucide "chevron-right"), with text fallback
     local chev = New("ImageLabel", {
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(1, 0.5),
@@ -1923,7 +1916,6 @@ function Library:CreateWindow(cfg)
         transitionId = transitionId + 1
         local id = transitionId
         busy = true
-        -- Seguro: si algo falla a mitad, la UI se libera sola y vuelve a responder
         task.delay(maxTime, function()
             if transitionId == id then
                 busy = false
@@ -2062,12 +2054,10 @@ function Library:CreateWindow(cfg)
                 pcall(t._Visibility, t)
             end
         end
-        -- 1) La ventana termina de cerrarse
         FadeOut(0.2)
         for _, st in ipairs(borderStrokes) do
             Tween(st, 0.2, { Transparency = 1 }, Enum.EasingStyle.Sine)
         end
-        -- 2) Luego aparece el botón flotante
         later(0.24, function()
             if transitionId ~= id or Window.Destroyed then
                 return
@@ -2098,23 +2088,23 @@ function Library:CreateWindow(cfg)
             return
         end
         local id = beginTransition(2)
-        -- 1) El botón flotante se desvanece (rojo y blanco incluidos)
         HideFloat()
-        -- 2) Después aparece la ventana
         later(0.24, function()
             if transitionId ~= id or Window.Destroyed then
                 return
             end
             Window.Hidden = false
             Root.Visible = true
-            -- Cada apertura usa el tamaño configurado (cfg.Size o 580x460),
-            -- sin arrastrar un tamaño de maximizar o de la esquina anterior.
             if Window.Maximized then
                 Window.Maximized = false
                 BuildIcon(MaxHolder, "max")
                 Grip.Visible = true
+                if Window.Prev then
+                    Root.Size = Window.Prev.Size
+                    restPos = Window.Prev.Pos
+                    Root.Position = Window.Prev.Pos
+                end
             end
-            Root.Size = DefaultSize
             Fit()
             SetAnims(true)
             Fire("Open")
@@ -2205,10 +2195,10 @@ function Library:CreateWindow(cfg)
             pcall(function()
                 Gui:Destroy()
             end)
-            if Library.LastWindow == Window then
-                Library.LastWindow = nil
+            if NexvyrLibrary.LastWindow == Window then
+                NexvyrLibrary.LastWindow = nil
             end
-            for k, v in pairs(DefaultTheme) do
+            for k, v in pairs(NexvyrDefaultTheme) do
                 Theme[k] = v
             end
             table.clear(Window.Tabs)
@@ -2396,7 +2386,7 @@ function Library:CreateWindow(cfg)
     local NW = 232
     local edgeY = isBottom and (UserInputService.TouchEnabled and 96 or 24) or 66
     local NotifyHolder = New("Frame", {
-        Name = "Notifications",
+        Name = "NexvyrNotifications",
         AnchorPoint = Vector2.new(isRight and 1 or (isLeft and 0 or 0.5), isBottom and 1 or 0),
         Position = UDim2.new(
             isRight and 1 or (isLeft and 0 or 0.5),
@@ -2665,7 +2655,7 @@ function Library:CreateWindow(cfg)
     local NoteRefs = setmetatable({}, { __mode = "k" })
     local function NoteBox(parent, titleText, text, color, order)
         local box = New("Frame", {
-            Name = "Note",
+            Name = "NexvyrNote",
             BackgroundColor3 = Theme.Bg,
             BackgroundTransparency = 0.35,
             BorderSizePixel = 0,
@@ -2736,7 +2726,7 @@ function Library:CreateWindow(cfg)
     local function ElementBase(tab, cfg, rightW, class, noLead)
         tab._order = tab._order + 1
         local slot = New("Frame", {
-            Name = "Slot",
+            Name = "NexvyrSlot",
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Size = UDim2.new(1, 0, 0, 0),
@@ -3263,7 +3253,7 @@ function Library:CreateWindow(cfg)
             cfg = type(cfg) == "string" and { Text = cfg } or cfg or {}
             self._order = self._order + 1
             local slot = New("Frame", {
-                Name = "Slot",
+                Name = "NexvyrSlot",
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 Size = UDim2.new(1, 0, 0, 0),
@@ -5317,7 +5307,7 @@ function Library:CreateWindow(cfg)
                 ratio = cfg.AspectRatio
             end
             local slot = New("Frame", {
-                Name = "Slot",
+                Name = "NexvyrSlot",
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 Size = UDim2.new(1, 0, 0, 120),
@@ -5371,7 +5361,7 @@ function Library:CreateWindow(cfg)
             end
             local selected = tonumber(cfg.Selected) or 1
             local box = New("Frame", {
-                Name = "Gallery",
+                Name = "NexvyrGallery",
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 Size = UDim2.new(1, 0, 0, 0),
@@ -6391,4 +6381,4 @@ function Library:CreateWindow(cfg)
     if not Window._deferOpen then task.defer(function() Window:FinishInitialization() end) end
     return Window
 end
-return Library
+return NexvyrLibrary
