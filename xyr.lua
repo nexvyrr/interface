@@ -2105,7 +2105,6 @@ function NexvyrLibrary:CreateWindow(cfg)
                     Root.Position = Window.Prev.Pos
                 end
             end
-            Fit()
             SetAnims(true)
             Fire("Open")
             for _, t in ipairs(Window.Tabs) do
