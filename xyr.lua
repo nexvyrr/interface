@@ -2014,15 +2014,11 @@ function Library:CreateWindow(cfg)
         CloseDropdowns()
         Fire("Close")
         for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
+        -- 1) La ventana termina de cerrarse por completo
         FadeOut(0.2)
-        task.delay(0.1, function()
+        -- 2) Solo cuando ya no se ve, aparece el botón flotante
+        task.delay(0.24, function()
             if Window.Destroyed or not Window.Hidden then
-                return
-            end
-            ShowFloat()
-        end)
-        task.delay(0.23, function()
-            if Window.Destroyed then
                 return
             end
             StopFade()
@@ -2035,7 +2031,10 @@ function Library:CreateWindow(cfg)
             end
             SetAnims(false)
             Root.Visible = false
-            busy = false
+            ShowFloat()
+            task.delay(0.34, function()
+                busy = false
+            end)
         end)
     end
     function Window:Restore()
@@ -2043,26 +2042,29 @@ function Library:CreateWindow(cfg)
             return
         end
         busy = true
+        -- 1) El botón flotante se encoge y desaparece primero
         HideFloat()
-        Window.Hidden = false
-        Root.Visible = true
-        SetAnims(true)
-        Fire("Open")
-        for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
-        FadeIn(0.3)
-        for _, t in ipairs(Window.Tabs) do
-            if t.Selected then
-                t:_Replay(0.12)
-            end
-        end
-        Window:_ReplayTabs()
-        task.delay(0.18, function()
-            if Window.Destroyed or Window.Hidden then
+        -- 2) Cuando ya se fue, la ventana aparece
+        task.delay(0.2, function()
+            if Window.Destroyed then
                 return
             end
             Float.Visible = false
+            Window.Hidden = false
+            Root.Visible = true
+            SetAnims(true)
+            Fire("Open")
+            for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
+            FadeIn(0.3)
+            for _, t in ipairs(Window.Tabs) do
+                if t.Selected then
+                    t:_Replay(0.12)
+                end
+            end
+            Window:_ReplayTabs()
         end)
-        task.delay(0.33, function()
+        -- 3) Se libera la interacción al terminar la animación
+        task.delay(0.56, function()
             busy = false
         end)
     end
