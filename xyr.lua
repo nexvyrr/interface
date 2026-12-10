@@ -916,6 +916,7 @@ function Library:CreateWindow(cfg)
     end
     local DefaultFloat = "rbxthumb://type=Asset&id=140316387608545&w=420&h=420"
     local PegasusStyle = cfg.Style == "Pegasus"
+    local PhotoTabs = cfg.TabStyle == "Photo"
     local RedAccent = Color3.fromRGB(200, 22, 38)
     local PegasusBackground = "https://raw.githubusercontent.com/nexvyrr/funds-/main/interfaz.jpg"
     local BackgroundSrc = cfg.Background
@@ -1535,8 +1536,8 @@ function Library:CreateWindow(cfg)
     end
     local SIDEBAR = cfg.SideBarWidth or 200
     local Body = New("Frame", {
-        Position = PegasusStyle and UDim2.fromOffset(0, 0) or UDim2.fromOffset(0, TopH),
-        Size = PegasusStyle and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 1, -TopH),
+        Position = UDim2.fromOffset(0, TopH),
+        Size = UDim2.new(1, 0, 1, -TopH),
         BackgroundTransparency = 1,
         Parent = Main,
     })
@@ -1566,17 +1567,13 @@ function Library:CreateWindow(cfg)
         Parent = Body,
     })
     local Pages = New("Frame", {
-        Position = PegasusStyle and UDim2.fromOffset(SIDEBAR + 1, TopH) or UDim2.fromOffset(SIDEBAR + 1, 0),
-        Size = PegasusStyle and UDim2.new(1, -(SIDEBAR + 1), 1, -TopH) or UDim2.new(1, -(SIDEBAR + 1), 1, 0),
+        Position = UDim2.fromOffset(SIDEBAR + 1, 0),
+        Size = UDim2.new(1, -(SIDEBAR + 1), 1, 0),
         BackgroundTransparency = 1,
         ClipsDescendants = true,
         Parent = Body,
     })
-    if PegasusStyle then
-        -- Top bar only spans the content area; sidebar runs the full height.
-        Top.Position = UDim2.fromOffset(SIDEBAR + 1, 0)
-        Top.Size = UDim2.new(1, -(SIDEBAR + 1), 0, TopH)
-        TabList:FindFirstChildOfClass("UIPadding").PaddingTop = UDim.new(0, cfg.LogoText and 84 or 12)
+    if PhotoTabs then
         local sideShade = New("Frame", {
             Name = "SideShade",
             Size = UDim2.new(0, SIDEBAR, 1, 0),
@@ -2021,6 +2018,7 @@ function Library:CreateWindow(cfg)
         local base = restPos or Root.Position
         fadeBase = base
         StopFade()
+        Fit()
         local scaleBase = UIS.Scale
         Root.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + 22)
         UIS.Scale = scaleBase * 0.94
@@ -5823,10 +5821,10 @@ function Library:CreateWindow(cfg)
             Size = UDim2.fromScale(1, 1),
             Parent = btn,
         })
-        local IdleText = PegasusStyle and Color3.fromRGB(222, 222, 228) or Theme.Sub
+        local IdleText = PhotoTabs and Color3.fromRGB(222, 222, 228) or Theme.Sub
         local TabBg = New("Frame", {
             Size = UDim2.fromScale(1, 1),
-            BackgroundColor3 = PegasusStyle and Color3.fromRGB(20, 20, 24) or Theme.Accent,
+            BackgroundColor3 = PhotoTabs and Color3.fromRGB(20, 20, 24) or Theme.Accent,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             ZIndex = 0,
@@ -5834,7 +5832,7 @@ function Library:CreateWindow(cfg)
         })
         Corner(TabBg, 10)
         local tabStroke, tabTop, accentBar, tabGlow
-        if PegasusStyle then
+        if PhotoTabs then
             tabStroke = New("UIStroke", {
                 Color = Color3.fromRGB(72, 72, 84),
                 Thickness = 1,
@@ -5997,7 +5995,7 @@ function Library:CreateWindow(cfg)
         Tab.Page = Page
         Tab.Scroller = Page
         Tab._inner, Tab._label, Tab._icon = tabInner, label, iconImg
-        if PegasusStyle then
+        if PhotoTabs then
             Tab._fx = {
                 { TabBg, "BackgroundTransparency" },
                 { accentBar, "BackgroundTransparency" },
@@ -6053,8 +6051,8 @@ function Library:CreateWindow(cfg)
             end
             self.Selected = true
             if self._Mount then self:_Mount() end
-            Tween(TabBg, 0.2, { BackgroundTransparency = PegasusStyle and 0.05 or 0.86 })
-            if PegasusStyle then
+            Tween(TabBg, 0.2, { BackgroundTransparency = PhotoTabs and 0.05 or 0.86 })
+            if PhotoTabs then
                 Tween(tabStroke, 0.2, { Transparency = 0.6 })
                 Tween(tabTop, 0.2, { BackgroundTransparency = 0.45 })
                 Tween(accentBar, 0.2, { BackgroundTransparency = 0 })
@@ -6078,7 +6076,7 @@ function Library:CreateWindow(cfg)
             end
             Tween(TabBg, 0.15, { BackgroundTransparency = 1 })
             Tween(label, 0.15, { TextColor3 = IdleText })
-            if PegasusStyle then
+            if PhotoTabs then
                 Tween(tabStroke, 0.15, { Transparency = 1 })
                 Tween(tabTop, 0.15, { BackgroundTransparency = 1 })
                 Tween(accentBar, 0.15, { BackgroundTransparency = 1 })
