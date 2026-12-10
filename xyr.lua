@@ -1577,14 +1577,23 @@ function Library:CreateWindow(cfg)
         Top.Position = UDim2.fromOffset(SIDEBAR + 1, 0)
         Top.Size = UDim2.new(1, -(SIDEBAR + 1), 0, TopH)
         TabList:FindFirstChildOfClass("UIPadding").PaddingTop = UDim.new(0, cfg.LogoText and 84 or 12)
-        New("Frame", {
+        local sideShade = New("Frame", {
             Name = "SideShade",
             Size = UDim2.new(0, SIDEBAR, 1, 0),
             BackgroundColor3 = Theme.Bg,
-            BackgroundTransparency = 0.35,
+            BackgroundTransparency = 0,
             BorderSizePixel = 0,
             ZIndex = 0,
             Parent = Body,
+        })
+        New("UIGradient", {
+            Rotation = 90,
+            Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.2),
+                NumberSequenceKeypoint.new(0.6, 0.55),
+                NumberSequenceKeypoint.new(1, 0.7),
+            }),
+            Parent = sideShade,
         })
         if cfg.LogoText then
             local logoBox = New("Frame", {
@@ -1769,7 +1778,7 @@ function Library:CreateWindow(cfg)
     })
     Corner(Float, FLOAT_H)
     -- Red glow around the pill
-    New("ImageLabel", {
+    local floatGlow = New("ImageLabel", {
         BackgroundTransparency = 1,
         Image = "rbxassetid://6014261993",
         ImageColor3 = RedAccent,
@@ -1912,20 +1921,52 @@ function Library:CreateWindow(cfg)
         end
         setFloatBg(src or FloatBg)
     end
+    local transitionId = 0
+    local function beginTransition(maxTime)
+        transitionId = transitionId + 1
+        local id = transitionId
+        busy = true
+        -- Seguro: si algo falla a mitad, la UI se libera sola y vuelve a responder
+        task.delay(maxTime, function()
+            if transitionId == id then
+                busy = false
+            end
+        end)
+        return id
+    end
+    local function endTransition(id)
+        if transitionId == id then
+            busy = false
+        end
+    end
+    local function later(delay, fn)
+        task.delay(delay, function()
+            local ok, err = pcall(fn)
+            if not ok then
+                warn("[NEXVYRHUB] " .. tostring(err))
+            end
+        end)
+    end
+    local FLOAT_SMALL = UDim2.fromOffset(FLOAT_W * 0.6, FLOAT_H * 0.6)
     local function ShowFloat()
         Float.Visible = true
-        Float.Size = UDim2.fromOffset(FLOAT_W * 0.6, FLOAT_H * 0.6)
+        Float.Size = FLOAT_SMALL
         Float.GroupTransparency = 1
-        Tween(Float, 0.3, {
-            Size = UDim2.fromOffset(FLOAT_W, FLOAT_H),
-            GroupTransparency = 0,
-            }, Enum.EasingStyle.Back)
+        floatStroke.Transparency = 1
+        floatGlow.ImageTransparency = 1
+        Tween(Float, 0.32, { Size = UDim2.fromOffset(FLOAT_W, FLOAT_H), GroupTransparency = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        Tween(floatStroke, 0.28, { Transparency = 0.1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+        Tween(floatGlow, 0.32, { ImageTransparency = 0.5 }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
     end
     local function HideFloat()
-        Tween(Float, 0.16, {
-            Size = UDim2.fromOffset(FLOAT_W * 0.6, FLOAT_H * 0.6),
-            GroupTransparency = 1,
-            }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        Tween(Float, 0.22, { Size = FLOAT_SMALL, GroupTransparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        Tween(floatStroke, 0.18, { Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        Tween(floatGlow, 0.18, { ImageTransparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        later(0.23, function()
+            if Window.Hidden then
+                Float.Visible = false
+            end
+        end)
     end
     do
         local moved, startPos = false, nil
@@ -2019,19 +2060,23 @@ function Library:CreateWindow(cfg)
         if Window.Hidden or Window.Destroyed or busy then
             return
         end
-        busy = true
+        local id = beginTransition(1.2)
         Window.Hidden = true
         CloseDropdowns()
         Fire("Close")
-        for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
-        -- 1) La ventana termina de cerrarse por completo
+        for _, t in ipairs(Window.Tabs) do
+            if t._Visibility then
+                pcall(t._Visibility, t)
+            end
+        end
+        -- 1) La ventana termina de cerrarse
         FadeOut(0.2)
         for _, st in ipairs(borderStrokes) do
             Tween(st, 0.2, { Transparency = 1 }, Enum.EasingStyle.Sine)
         end
-        -- 2) Solo cuando ya no se ve, aparece el botón flotante
-        task.delay(0.24, function()
-            if Window.Destroyed or not Window.Hidden then
+        -- 2) Luego aparece el botón flotante
+        later(0.24, function()
+            if transitionId ~= id or Window.Destroyed then
                 return
             end
             StopFade()
@@ -2050,8 +2095,8 @@ function Library:CreateWindow(cfg)
             SetAnims(false)
             Root.Visible = false
             ShowFloat()
-            task.delay(0.34, function()
-                busy = false
+            later(0.34, function()
+                endTransition(id)
             end)
         end)
     end
@@ -2059,20 +2104,24 @@ function Library:CreateWindow(cfg)
         if not Window.Hidden or Window.Destroyed or busy then
             return
         end
-        busy = true
-        -- 1) El botón flotante se encoge y desaparece primero
+        local id = beginTransition(2)
+        -- 1) El botón flotante se desvanece (rojo y blanco incluidos)
         HideFloat()
-        -- 2) Cuando ya se fue, la ventana aparece
-        task.delay(0.2, function()
-            if Window.Destroyed then
+        -- 2) Después aparece la ventana
+        later(0.24, function()
+            if transitionId ~= id or Window.Destroyed then
                 return
             end
-            Float.Visible = false
             Window.Hidden = false
             Root.Visible = true
+            Fit()
             SetAnims(true)
             Fire("Open")
-            for _, t in ipairs(Window.Tabs) do if t._Visibility then t:_Visibility() end end
+            for _, t in ipairs(Window.Tabs) do
+                if t._Visibility then
+                    pcall(t._Visibility, t)
+                end
+            end
             for _, st in ipairs(borderStrokes) do
                 st.Enabled = true
                 Tween(st, 0.3, { Transparency = 0 }, Enum.EasingStyle.Sine)
@@ -2080,21 +2129,20 @@ function Library:CreateWindow(cfg)
             FadeIn(0.45)
             for _, t in ipairs(Window.Tabs) do
                 if t.Selected then
-                    t:_Replay(0.12)
+                    pcall(t._Replay, t, 0.12)
                 end
             end
             Window:_ReplayTabs()
-        end)
-        -- 3) Se libera la interacción al terminar la animación
-        task.delay(0.75, function()
-            busy = false
+            later(0.75, function()
+                endTransition(id)
+            end)
         end)
     end
     function Window:ToggleMaximize()
         if Window.Hidden or Window.Destroyed or busy then
             return
         end
-        busy = true
+        local tid = beginTransition(1)
         local vp = Gui.AbsoluteSize
         if not Window.Maximized then
             Window.Prev = { Size = Root.Size, Pos = Root.Position }
@@ -2113,8 +2161,8 @@ function Library:CreateWindow(cfg)
             Grip.Visible = true
             Tween(Root, 0.32, { Size = Window.Prev.Size, Position = Window.Prev.Pos }, Enum.EasingStyle.Quint)
         end
-        task.delay(0.33, function()
-            busy = false
+        later(0.33, function()
+            endTransition(tid)
         end)
     end
     Conn(UserInputService.InputBegan, function(input, gp)
@@ -5785,7 +5833,7 @@ function Library:CreateWindow(cfg)
             Parent = tabInner,
         })
         Corner(TabBg, 10)
-        local tabStroke, tabTop, accentBar
+        local tabStroke, tabTop, accentBar, tabGlow
         if PegasusStyle then
             tabStroke = New("UIStroke", {
                 Color = Color3.fromRGB(72, 72, 84),
@@ -5814,6 +5862,24 @@ function Library:CreateWindow(cfg)
                 Parent = tabInner,
             })
             Corner(accentBar, 2)
+            tabGlow = New("Frame", {
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 0, 0.5, 0),
+                Size = UDim2.fromOffset(18, 26),
+                BackgroundColor3 = RedAccent,
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                ZIndex = 2,
+                Parent = tabInner,
+            })
+            New("UIGradient", {
+                Rotation = 0,
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.5),
+                    NumberSequenceKeypoint.new(1, 1),
+                }),
+                Parent = tabGlow,
+            })
             btn.MouseEnter:Connect(function()
                 if not Tab.Selected then Tween(TabBg, 0.12, { BackgroundTransparency = 0.92 }) end
             end)
@@ -5935,6 +6001,7 @@ function Library:CreateWindow(cfg)
             Tab._fx = {
                 { TabBg, "BackgroundTransparency" },
                 { accentBar, "BackgroundTransparency" },
+                { tabGlow, "BackgroundTransparency" },
                 { tabTop, "BackgroundTransparency" },
                 { tabStroke, "Transparency" },
             }
@@ -5988,9 +6055,10 @@ function Library:CreateWindow(cfg)
             if self._Mount then self:_Mount() end
             Tween(TabBg, 0.2, { BackgroundTransparency = PegasusStyle and 0.05 or 0.86 })
             if PegasusStyle then
-                Tween(tabStroke, 0.2, { Transparency = 0.2 })
+                Tween(tabStroke, 0.2, { Transparency = 0.6 })
                 Tween(tabTop, 0.2, { BackgroundTransparency = 0.45 })
                 Tween(accentBar, 0.2, { BackgroundTransparency = 0 })
+                Tween(tabGlow, 0.2, { BackgroundTransparency = 0 })
             end
             Tween(label, 0.15, { TextColor3 = Theme.Text, Position = UDim2.new(0, labelX, 0, labelY) })
             if chip then
@@ -6014,6 +6082,7 @@ function Library:CreateWindow(cfg)
                 Tween(tabStroke, 0.15, { Transparency = 1 })
                 Tween(tabTop, 0.15, { BackgroundTransparency = 1 })
                 Tween(accentBar, 0.15, { BackgroundTransparency = 1 })
+                Tween(tabGlow, 0.15, { BackgroundTransparency = 1 })
             end
             if chip then
                 Tween(chip, 0.15, { BackgroundTransparency = 1 })
